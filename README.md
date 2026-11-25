@@ -57,7 +57,7 @@ This tool tracks one partner's share of a multi-partner EU grant project. It der
 
 - **Funder constraint**: Total FTE per WP must stay within budget. Auditors flag time logged to a WP outside its active period. Annual planned-vs-actual is informational, not strictly enforced.
 - **Primary unit**: FTE (person-months). Euros are derived internally (FTE x monthly rate), not reported to funder.
-- **Single org**: Only our partner's share is tracked. No multi-partner view needed.
+- **Single org**: Only one partner's share is tracked. No multi-partner view needed.
 
 | Activity    | Funding rate |
 |-------------|--------------|
@@ -68,7 +68,8 @@ Indirect costs are a flat 25% on top of direct personnel costs.
 
 ## Local overlay values
 
-`config.py` ships generic placeholder seeds (14-month project from November 2026, round effort figures and rates). Real values live outside the repo in an overlay file, `settings.env` (`KEY=VALUE`: `PROJECT_TITLE`, `PROJECT_START` as `YYYY-MM-DD`, `PROJECT_MONTHS` (1–120), `RP_LENGTH` (months per reporting period, 1–120), `DEFAULT_RATE`, `GRADE_RATE_{SENIOR,MID,JUNIOR}`, `WP1_NAME`…`WP9_NAME`) inside the directory named by `BUDGET_PLANNER_OVERLAY_DIR`. Unset, the same key is read from a local fallback settings file (`KEY=value` lines, parsed, never sourced); no key there means no overlay and the placeholders stand. An empty string disables the overlay — the test suite does. Generated workbooks in `output/` are gitignored because they embed those values.
+`config.py` ships placeholder seeds (a 14-month project from November 2026, round effort figures and rates). For real values, put a `settings.env` file of `KEY=VALUE` lines (`PROJECT_TITLE`, `PROJECT_START` as `YYYY-MM-DD`, `PROJECT_MONTHS` 1–120, `RP_LENGTH`, `DEFAULT_RATE`, `GRADE_RATE_{SENIOR,MID,JUNIOR}`, `WP1_NAME`…`WP9_NAME`) in a local overlay directory and point `BUDGET_PLANNER_OVERLAY_DIR` at it. An empty value turns the overlay off.
+Generated workbooks in `output/` are gitignored because they embed those values.
 
 ## Modifying
 

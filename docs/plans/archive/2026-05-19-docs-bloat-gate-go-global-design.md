@@ -1,4 +1,4 @@
-# docs-bloat-gate goes global — grant-side design
+# docs-bloat-gate goes global — this repo's side
 
 **Date:** 2026-05-19
 **Status:** Design approved; implementation pending (global-config session next, then consumer cleanup here).
@@ -7,7 +7,7 @@
 
 ## Why
 
-The docs-bloat-gate hook has lived as a project-local PreToolUse hook since the v2 redesign. The slop blocklist (S2) and lexical-density check (S3) are pure prose-quality signals with no grant-specific assumptions — they belong at the user level so every project benefits. The path-gated tier-cap mechanic (S1) and the `docs/*.md` root audit-keyword block (W1.1) are project policy and stay opt-in per repo.
+The docs-bloat-gate hook has lived as a project-local PreToolUse hook since the v2 redesign. The slop blocklist (S2) and lexical-density check (S3) are pure prose-quality signals with no project-specific assumptions — they belong at the user level so every project benefits. The path-gated tier-cap mechanic (S1) and the `docs/*.md` root audit-keyword block (W1.1) are project policy and stay opt-in per repo.
 
 ## Decisions
 
@@ -17,11 +17,11 @@ The docs-bloat-gate hook has lived as a project-local PreToolUse hook since the 
    - `.claude/rules/` → gated prefix if the directory exists.
    - W1.1 audit-keyword check on `docs/*.md` root → active if `docs/` exists.
    - Override log → `docs/analysis/bloat-overrides.log` if `docs/analysis/` exists; else logging is skipped (no auto-mkdir).
-   Projects that diverge drop `.claude/docs-bloat-gate.json` with any subset of: `gated_docs`, `gated_rule_prefixes`, `audit_root_check`, `log_path`, `claude_md_gated`. The grant project matches every convention default, so no config file is needed here.
+   Projects that diverge drop `.claude/docs-bloat-gate.json` with any subset of: `gated_docs`, `gated_rule_prefixes`, `audit_root_check`, `log_path`, `claude_md_gated`. This project matches every convention default, so no config file is needed here.
 3. **Memory paths exempt.** Writes matching `~/.claude/projects/*/memory/*.md` skip both S2 and S3 (and S1, which would not fire there anyway). Memory saves stay frictionless; slop accumulation in memory is accepted as a trade-off.
 4. **Engine in the user-level config repo, no per-project copy.** The hook script and the `docs_quality.py` library both move to the user-level config repo and are symlinked under `~/.claude/`. No project keeps its own copy.
 
-## Scope — grant side
+## Scope — this repo
 
 Changes that happen in this repo (after the global-config session ships the global hook):
 
@@ -40,7 +40,7 @@ Changes that happen in this repo (after the global-config session ships the glob
 
 - Re-tuning the slop wordlist or density threshold.
 - Adding new signals (S4+) beyond what v2 ships.
-- Migrating the `docs-only-plan-gate.py` hook (stays project-local — its `git mv` archive logic is grant-specific).
+- Migrating the `docs-only-plan-gate.py` hook (stays project-local — its `git mv` archive logic is specific to this repo).
 - Adding S2/S3 to Bash heredocs (content too hard to parse out of redirect/heredoc shapes; matches current v2 behavior).
 
 ## Test plan
@@ -78,7 +78,7 @@ Next session runs from the user-level config repo. That session:
 3. Refactors the hook per Decisions 1–3.
 4. Creates `~/.claude/lib/` plus per-file symlinks for the hook and lib.
 5. Edits `~/.claude/settings.json` (via the config repo) to register the global PreToolUse entry.
-6. Ships `~/.claude/hooks/README.md` (moved-and-reframed from the grant project copy).
+6. Ships `~/.claude/hooks/README.md` (moved-and-reframed from this project's copy).
 7. Commits in the config repo.
 
 After that ships, return to this repo and execute the consumer-side delete/edit list above.

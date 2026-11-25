@@ -1,6 +1,6 @@
 # Programme Project Lifecycle — human reference
 
-Background reading for someone learning the programme actual-cost budgeting model. Not loaded into agent context (this directory is `.claudeignore`'d). For the rules that actually gate code, see `docs/spec.md` § programme domain rules.
+Background reading for someone learning the programme actual-cost budgeting model. Human reference, not loaded by agents. For the rules that actually gate code, see `docs/spec.md` § programme domain rules.
 
 ---
 

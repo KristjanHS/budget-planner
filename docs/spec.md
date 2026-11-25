@@ -205,7 +205,7 @@ On every sheet with monthly data (Capacity, Plan, Actuals, Actuals-Hours), month
 
 ## Programme domain rules — what gates code
 
-The full programme lifecycle (proposal → grant agreement → execution → reporting → close-out) is at `docs/human/grant-lifecycle.md` (`.claudeignore`'d, human-only reference). Below: only the rules that gate validation, formulas, or invariants.
+The full programme lifecycle (proposal → grant agreement → execution → reporting → close-out) is at `docs/human/grant-lifecycle.md` (human reference, not loaded by agents). Below: only the rules that gate validation, formulas, or invariants.
 
 ### Cost model
 
@@ -410,7 +410,7 @@ Non-obvious cases:
 
 ## Ops Quickref
 
-Short pointers for agents. Full human runbooks live under `docs/human/` and are `.claudeignore`'d — load only when explicitly asked.
+Short pointers for agents. Full human runbooks live under `docs/human/`: human reference, not loaded by agents unless asked.
 
 ### LibreOffice is a hard dependency
 
@@ -429,7 +429,7 @@ Short pointers for agents. Full human runbooks live under `docs/human/` and are 
 
 Never open the user's confidential `output/*.xlsx` file. Generate a shape-preserving synthetic via `python -m scripts.make_reproducer <path>` — outputs `tmp/synthetic.xlsx` + `tmp/fp.json` with deterministic fake values (`Person_01`, `WP_A`). The `tests/test_privacy_canary.py` canary guards the pipeline against cell-value leaks. Ask the user for the synthetic path; do not ask for the real file.
 
-Full runbooks (pre-flight script, macro-dir init, per-failure XML probes, reproducer workflow detail) live in `docs/human/` — ignored by default.
+Full runbooks (pre-flight script, macro-dir init, per-failure XML probes, reproducer workflow detail) live in `docs/human/`: human reference, not loaded by agents.
 
 ---
 

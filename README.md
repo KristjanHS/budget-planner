@@ -2,6 +2,10 @@
 
 Generates an Excel workbook that plans grant-project staff time and spend.
 
+[![test](https://github.com/KristjanHS/budget-planner/actions/workflows/test.yml/badge.svg)](https://github.com/KristjanHS/budget-planner/actions/workflows/test.yml)
+
+![Capacity sheet with demo data: monthly FTE per person and work package, totals amber above 80% load and red above 100%](docs/demo.png)
+
 ## Quick start
 
 Needs Python 3.14+ and [uv](https://docs.astral.sh/uv/). LibreOffice is only needed for the recalc step.
@@ -64,7 +68,7 @@ I built this with a coding agent: a written plan before each larger change, then
 make check
 ```
 
-This recalculates `output/budget_plan.xlsx` through LibreOffice and then runs pytest. `make test` runs pytest alone, which is faster but lets formula reads return empty values. The suite has 513 tests (static count of `def test_` lines under `tests/`).
+This recalculates `output/budget_plan.xlsx` through LibreOffice and then runs pytest. `make test` runs pytest alone, which is faster but lets formula reads return empty values. The suite has 515 tests (static count of `def test_` lines under `tests/`). CI runs `make test` on Python 3.14 with headless LibreOffice, on every push to `main` and every pull request.
 
 ## Limits
 

@@ -1,122 +1,84 @@
-# Budget Planner
+# budget-planner
 
-Excel workbook generator for tracking planned FTE allocation and actual EUR spend per work package across a multi-year EU grant project. Includes per-person capacity planning with overcommitment detection.
+Generates an Excel workbook that plans grant-project staff time and spend.
 
-## Quick Start
+## Quick start
+
+Needs Python 3.14+ and [uv](https://docs.astral.sh/uv/). LibreOffice is only needed for the recalc step.
 
 ```bash
-# Install (requires Python 3.14+)
-uv venv && uv pip install -e ".[dev]"
-
-# Create a fresh workbook from config.py seed data
-python -m budget_planner init
-
-# Demo workbook (demo Capacity + Actuals) → output/budget_plan_demo.xlsx
+git clone https://github.com/KristjanHS/budget-planner && cd budget-planner
+uv venv && source .venv/bin/activate
+uv pip install -e ".[dev]"
 make demo
-
-# Rebuild from existing workbook (preserves Capacity FTE + Actuals EUR)
-python -m budget_planner rebuild
-
-# Generate change workbook (rebuild e2e test with modified config)
-pytest tests/test_rebuild_e2e.py -q
-
-# Snapshot / restore for scenario comparison
-python -m budget_planner --snapshot output/budget_plan.xlsx
-python -m budget_planner --restore output/budget_plan.xlsx
-
-# Recalculate formulas (requires LibreOffice)
-python scripts/recalc.py output/budget_plan.xlsx
-
-# Run tests
-pytest tests/ -v
+python scripts/recalc.py output/budget_plan_demo.xlsx
 ```
 
-## Features
+`make demo` writes `output/budget_plan_demo.xlsx` with sample Capacity and Actuals data. Excel recalculates it on open, so the last command is only for LibreOffice users.
 
-### Sheets (data flow order)
-
-- **Config**: Project parameters + WP definitions in an Excel Table (`tbl_WorkPackages`); the living source of truth for rebuilds
-- **Team**: Team roster (name, grade, max FTE) and WP share seed matrix
-- **Capacity**: Per-person monthly FTE allocation across WPs and external projects, with TOTAL/REMAINING rows and overcommitment alerts (amber >80%, red >100%)
-- **Plan**: Planned FTE grid per WP (derived from Capacity via cross-sheet SUM)
-- **Actuals**: EUR actuals per WP per month from accountant, with ceiling validation
-- **Trends**: Burn rate analysis, cumulative spend chart, person load overview
-- **Summary**: Annual aggregation with budget health indicators
-- **_META**: Self-documenting AI-agent-readable workbook structure
-
-### How it works
-
-- **Round-trip rebuild**: `rebuild` reads the existing workbook and regenerates all sheets, preserving manual Capacity FTE and Actuals EUR entries
-- **Cell protection**: All sheets protected (password "grant"), only blue input cells unlocked for editing
-- **Column grouping**: Month columns grouped by year with auto-collapse; current year expanded on rebuild
-- **Scenario comparison**: `--snapshot` / `--restore` for before/after comparison
-
-## Business Context
-
-This tool tracks one partner's share of a multi-partner EU grant project. It derives euro amounts from FTE using a configurable rate. Key constraints:
-
-- **Funder constraint**: Total FTE per WP must stay within budget. Auditors flag time logged to a WP outside its active period. Annual planned-vs-actual is informational, not strictly enforced.
-- **Primary unit**: FTE (person-months). Euros are derived internally (FTE x monthly rate), not reported to funder.
-- **Single org**: Only one partner's share is tracked. No multi-partner view needed.
-
-| Activity    | Funding rate |
-|-------------|--------------|
-| Research    | 100%         |
-| Innovation  | up to 70%    |
-
-Indirect costs are a flat 25% on top of direct personnel costs.
-
-## Local overlay values
-
-`config.py` ships placeholder seeds (a 14-month project from November 2026, round effort figures and rates). For real values, put a `settings.env` file of `KEY=VALUE` lines (`PROJECT_TITLE`, `PROJECT_START` as `YYYY-MM-DD`, `PROJECT_MONTHS` 1–120, `RP_LENGTH`, `DEFAULT_RATE`, `GRADE_RATE_{SENIOR,MID,JUNIOR}`, `WP1_NAME`…`WP9_NAME`) in a local overlay directory and point `BUDGET_PLANNER_OVERLAY_DIR` at it. An empty value turns the overlay off.
-Generated workbooks in `output/` are gitignored because they embed those values.
-
-## Modifying
-
-1. Edit the **Config sheet** (project params, work packages) or **Team sheet** (roster, WP shares) in Excel
-2. Run: `python -m budget_planner rebuild && python scripts/recalc.py output/budget_plan.xlsx`
-3. Capacity FTE allocations and Actuals EUR values are preserved across rebuilds
-4. Verify: `pytest tests/ -v`
-
-## Windows Quick Start (no WSL)
-
-Only Python is required. Excel or LibreOffice is needed to view and recalculate the workbook.
-
-1. Install **Python 3.14+** from [python.org](https://www.python.org/downloads/) — check **"Add to PATH"** during install
-2. Download and extract the repository ZIP
-3. Double-click the batch files:
+On Windows without WSL, install Python 3.14 from [python.org](https://www.python.org/downloads/) with "Add to PATH" checked, then double-click:
 
 | File | What it does |
-|------|-------------|
-| `setup.bat` | Creates a virtual environment and installs dependencies (run once) |
+|---|---|
+| `setup.bat` | Creates `.venv` and installs dependencies. Run once |
 | `init.bat` | Generates an empty workbook |
 | `demo.bat` | Generates a workbook with demo data |
-| `rebuild.bat` | Rebuilds from an existing workbook, preserving your data |
+| `rebuild.bat` | Rebuilds an existing workbook and keeps your entries |
 
-After each generation, open `output\budget_plan.xlsx` in Excel (recalculates automatically) or LibreOffice Calc (`Ctrl+Shift+F9`), then save.
+## What it does
 
-For snapshot/restore and other commands, open a terminal in the project folder:
+The workbook has 8 sheets, in tab order:
 
-```powershell
-.venv\Scripts\activate
-python -m budget_planner --snapshot output/budget_plan.xlsx
-python -m budget_planner --restore output/budget_plan.xlsx
+| Sheet | Holds |
+|---|---|
+| Config | Project parameters, the work-package table, team roster and grade rates |
+| Timelog Plan | One work-package label per person per month, for timesheets that need whole-month entries |
+| Actuals-Hours | Hours each person logged per work package per month |
+| Capacity | Monthly FTE per person across work packages and outside projects; cells turn amber above 80% load and red above 100% |
+| Plan | Planned FTE per work package, summed from Capacity |
+| Actuals | Posted cumulative EUR per work package from the accountant, checked against each budget ceiling |
+| Trends | Burn rate, cumulative spend chart and per-person load |
+| Summary | Yearly totals and budget health per work package |
+
+Euro amounts come from FTE times a monthly rate per grade. Indirect costs add a flat 25% on top of direct personnel costs.
+
+## How it works
+
+Python seeds a new workbook once. After that the workbook is the source of truth: `python -m budget_planner rebuild` reads Config and every value you entered on the input sheets, then regenerates all 8 sheets around them. So to change the plan, you edit a work package in Excel and rebuild.
+
+Everything derived is a live formula, so the file keeps working once it leaves Python. The catch is that Excel and LibreOffice don't always agree. LibreOffice treats `ISNUMBER(range)` inside a plain formula as an array; Excel collapses it to one value. A suite that recalculates through LibreOffice therefore stays green while Excel shows blank columns. One static test walks every built formula and fails on that shape.
+
+For what-if work, `python -m budget_planner --snapshot PATH` copies the file to `<name>.snapshot.xlsx`, and `--restore PATH` brings it back after archiving the current version with a timestamp.
+
+`config.py` ships placeholder values. For real ones, put a `settings.env` of `KEY=VALUE` lines in a local directory and point `BUDGET_PLANNER_OVERLAY_DIR` at it; an empty value turns the overlay off. Generated workbooks in `output/` are gitignored because they carry those values.
+
+The design, down to the cross-sheet formula graph, is in [docs/spec.md](docs/spec.md).
+
+## How it was built
+
+I built this with a coding agent: a written plan before each larger change, then review of what came back. Those plans are in [docs/plans/](docs/plans/). The agent got one bug wrong twice. Actuals columns rendered blank in Excel, and its first fix blamed `COLUMN(range)` for needing array entry. That fix shipped. The columns stayed blank. What found the real cause was reading the values Excel had cached in a file I'd saved, which pointed at `ISNUMBER(range)`; LibreOffice computes that formula correctly, so no recalc test could ever have caught it, and the fix shipped with the static formula guard. Cutting scope went better. The redesign of the actuals input took the most aggressive of three options and deleted a forecast tab, a forecast band and three derived rows that recomputed numbers shown elsewhere. I also wanted agent help on bugs in my real workbook without handing over real figures, so a reproducer rebuilds a confidential file as a synthetic one with the same shape. A canary test plants a marker in every input cell and fails if it shows up in the output. The working method is written up in [claudeconf](https://github.com/KristjanHS/claudeconf).
+
+## Tests
+
+```bash
+make check
 ```
 
-## Documentation
+This recalculates `output/budget_plan.xlsx` through LibreOffice and then runs pytest. `make test` runs pytest alone, which is faster but lets formula reads return empty values. The suite has 513 tests (static count of `def test_` lines under `tests/`).
 
-| Document | Description |
-|----------|-------------|
-| [Spec](docs/spec.md) | Project structure, C4 diagrams, build order, workflow sequences, cross-sheet formula graph; sheet builders, reader/rebuild, layout/styling, CF rules, cross-sheet refs; cost categories, funding rates, 25% indirect rule; design invariants |
-| [Cloud Environment Setup](docs/human/cloud-env-setup.md) | LibreOffice install, pre-flight checks, failure modes |
+## Limits
 
-## Dependencies
+- `scripts/recalc.py` runs on Linux and macOS only; on Windows, open the file in Excel to recalculate.
+- Needs Python 3.14 or newer.
+- Tracks one partner's share of a grant; there is no multi-partner view.
+- Projects run 1 to 120 months (`PROJECT_MONTHS`).
+- In Excel, the latest-month scans on Actuals-Hours still return 0, because they keep the `ISNUMBER(range)` shape. The Actuals EUR sheet is fixed.
 
-- Python 3.14+
-- `openpyxl` >= 3.1.0
-- `python-dateutil`
-- LibreOffice (for formula recalculation via `scripts/recalc.py` — Linux/macOS only)
+## Docs
+
+- [docs/human/](docs/human/): background on the grant budgeting model, plus how-tos for LibreOffice setup and for debugging a real workbook
+- `docs/analysis/`: past audits of the code and tests
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT. See `LICENSE`.

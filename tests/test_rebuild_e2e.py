@@ -24,6 +24,7 @@ from budget_planner.reader import (
     read_assignments_from_config,
 )
 from budget_planner.config import DEFAULT_RP_LENGTH, MONTH_COL_START
+from tests.conftest import libreoffice_unavailable
 
 SCRIPTS_DIR = Path(__file__).parent.parent / "scripts"
 
@@ -688,7 +689,7 @@ class TestRebuildRecalc:
             text=True,
         )
         if result.returncode != 0:
-            pytest.skip("LibreOffice not available")
+            libreoffice_unavailable("LibreOffice not available")
         return {"path": path, "recalc": json.loads(result.stdout)}
 
     def test_recalc_zero_errors_after_fte_change(self, recalc_state):

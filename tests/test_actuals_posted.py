@@ -41,6 +41,7 @@ from budget_planner.config import PROJECT_MONTHS, DEMO_CAPACITY_ASSIGNMENTS, MON
 from budget_planner.layout import val_columns
 from budget_planner.styles import col_letter
 from budget_planner.workbook import init_workbook
+from tests.conftest import libreoffice_unavailable
 
 SCRIPTS_DIR = Path(__file__).parent.parent / "scripts"
 
@@ -186,7 +187,7 @@ def gap_recalc_path(tmp_path_factory):
         text=True,
     )
     if result.returncode != 0:
-        pytest.skip(f"LibreOffice recalc unavailable: {result.stderr}")
+        libreoffice_unavailable(f"LibreOffice recalc unavailable: {result.stderr}")
     json.loads(result.stdout)  # validates recalc output shape
     return out, first_wp_row
 

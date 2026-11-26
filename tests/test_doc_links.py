@@ -12,6 +12,7 @@ from __future__ import annotations
 import re
 import subprocess
 from pathlib import Path, PurePosixPath
+from urllib.parse import unquote
 
 import pytest
 
@@ -58,17 +59,17 @@ def dead_links(md_rel: str, text: str, files: set[str]) -> list[str]:
     for target in _LINK.findall(text):
         if target.startswith("#") or _SCHEME.match(target):
             continue
-        path = target.split("#", 1)[0].split("?", 1)[0]
+        path = unquote(target.split("#", 1)[0].split("?", 1)[0])
         if not _resolves(path, PurePosixPath(md_rel), files):
             dead.append(target)
     return dead
 
 
 def test_checker_reports_a_planted_dead_link(tmp_path):
-    files = {"docs/spec.md", "docs/human/grant-lifecycle.md", "README.md"}
+    files = {"docs/spec.md", "docs/human/grant-lifecycle.md", "docs/two words.md", "README.md"}
     page = tmp_path / "planted.md"
     page.write_text(
-        "[ok](spec.md) [dir](human/) [anchor](spec.md#rules) [up](../README.md)\n"
+        "[ok](spec.md) [dir](human/) [anchor](spec.md#rules) [up](../README.md) [space](two%20words.md)\n"
         "[url](https://example.com/x.md) [mail](mailto:a@b.c) [self](#top)\n"
         "`[code](nope.md)`\n```\n[fenced](nope.md)\n```\n"
         "[dead](missing.md) [escape](../../outside.md)\n",

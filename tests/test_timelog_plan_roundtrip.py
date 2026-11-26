@@ -29,7 +29,7 @@ from budget_planner.layout import (
 )
 from budget_planner.reader import read_timelog_plan
 from budget_planner.workbook import init_workbook, rebuild_workbook
-from tests.conftest import SCRIPTS_DIR
+from tests.conftest import SCRIPTS_DIR, libreoffice_unavailable
 
 
 def _project_months(wb) -> int:
@@ -83,7 +83,7 @@ def recalced_timelog_wb_path(tmp_path_factory) -> str:
         text=True,
     )
     if result.returncode != 0:
-        pytest.skip("LibreOffice not available")
+        libreoffice_unavailable("LibreOffice not available")
     return str(out)
 
 

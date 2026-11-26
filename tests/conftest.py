@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 from pathlib import Path
+from typing import NoReturn
 
 # Before any budget_planner import: tests always run on the public placeholder seeds, never a local overlay.
 os.environ["BUDGET_PLANNER_OVERLAY_DIR"] = ""
@@ -13,6 +14,17 @@ import pytest  # noqa: E402
 from budget_planner.workbook import init_workbook, seed_demo_data  # noqa: E402
 
 SCRIPTS_DIR = Path(__file__).parent.parent / "scripts"
+
+
+def libreoffice_unavailable(reason: str) -> NoReturn:
+    """Skip a test that needs a LibreOffice recalc, or fail it when REQUIRE_LIBREOFFICE=1.
+
+    CI sets REQUIRE_LIBREOFFICE=1 so a broken LibreOffice install turns the run red
+    instead of skipping every formula-value test and passing.
+    """
+    if os.environ.get("REQUIRE_LIBREOFFICE") == "1":
+        pytest.fail(f"{reason} (REQUIRE_LIBREOFFICE=1)", pytrace=False)
+    pytest.skip(reason)
 
 
 @pytest.fixture(scope="session")
@@ -56,7 +68,7 @@ def demo_recalc(demo_wb_path):
         text=True,
     )
     if result.returncode != 0:
-        pytest.skip("LibreOffice not available")
+        libreoffice_unavailable("LibreOffice not available")
     return json.loads(result.stdout)
 
 

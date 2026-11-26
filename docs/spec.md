@@ -219,6 +219,8 @@ PM[i] × monthly_rate[i] = personnel EUR per partner
   = EU grant per partner
 ```
 
+The workbook tracks only the first line, personnel EUR. It has no travel, equipment, subcontracting or other direct costs, so the indirect base is personnel alone. Summary's `E. Indirect (25%)` row is personnel EUR × 0.25 (`summary.py`), and every `+i` figure is its `-i` figure × 1.25.
+
 ### Hard constraints
 
 - **Partner ceiling**: Sum of all costs per partner ≤ grant agreement EUR ceiling for that partner.

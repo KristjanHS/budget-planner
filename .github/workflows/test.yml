@@ -24,5 +24,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends libreoffice-calc-nogui
       - name: Install package
         run: pip install -e ".[dev]"
+      # A missing or broken LibreOffice fails the run instead of skipping every recalc test.
       - name: Run tests
+        env:
+          REQUIRE_LIBREOFFICE: "1"
         run: make test

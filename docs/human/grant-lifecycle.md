@@ -67,6 +67,8 @@ indirect_costs = 0.25 × (personnel + travel + equipment + other_direct)
 
 Subcontracting is excluded from the indirect cost base.
 
+The workbook only tracks personnel costs, so the 25% it adds is 25% of personnel EUR. Travel, equipment and other direct costs, and the indirect costs on them, have to be planned outside it.
+
 ---
 
 ## Funding Rates

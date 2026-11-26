@@ -2,6 +2,7 @@
 
 **Date:** 2026-04-27
 **Status:** Audit complete, fixes proposed but not implemented.
+**Later changes:** on 2026-04-28 `docs/runbook.md` and `docs/refactor-incidents.md` were folded into `docs/spec.md`, and both hooks below have since been removed from this repo. The gated-path lists below are as of 2026-04-27.
 **Goal of this brief:** hand a fresh deep-research context everything it needs to (a) understand our current LLM-bloat gates, (b) see how they're cheatable, and (c) replace our hand-rolled denylists with SoTA detection of LLM-generated bloat / boilerplate / off-topic justification text.
 
 The reader of this doc is expected to be a fresh agent with no prior context on this repo. Everything load-bearing is inlined; file paths are anchors for verification, not prerequisites.
@@ -228,7 +229,7 @@ Our S2 stoplist is ~30 phrases. Real LLM bloat in 2025–2026 routinely avoids t
 **Evaluation corpus we can produce:**
 
 - ~6 months of git history on `docs/spec.md`, `docs/runbook.md`, `.claude/rules/*.md`. Diffs marked "human-only" (pre-LLM commits) vs "LLM-assisted" (commits where Claude was the author per `Co-Authored-By` trailer).
-- Pre-categorised slop incidents in `docs/refactor-incidents.md`.
+- Pre-categorised slop incidents, now in `docs/spec.md`.
 
 ### 6.2 Justification verification (reason ↔ diff alignment)
 
@@ -261,9 +262,9 @@ Our current cap is `1 sentinel/session`. This is a binary cliff. We suspect (but
 - `.claude/hooks/docs-bloat-gate.py` (full source ≈540 lines).
 - `.claude/hooks/docs-only-plan-gate.py` (full source ≈175 lines).
 - `.claude/hooks/README.md` (user-facing troubleshooting).
-- `docs/plans/archived/2026-04-26-docs-bloat-gate-redesign.md` (design rationale for v2).
-- `docs/plans/archived/2026-04-25-prose-rules-to-hooks-audit.md` (origin of plan-gate, W1.2).
-- `docs/refactor-incidents.md` (incident corpus).
+- `docs/plans/archive/2026-04-26-docs-bloat-gate-redesign.md` (design rationale for v2).
+- `docs/plans/archive/2026-04-25-prose-rules-to-hooks-audit.md` (origin of plan-gate, W1.2).
+- `docs/spec.md` (incident corpus, folded in from the former `docs/refactor-incidents.md`).
 - `docs/analysis/bloat-overrides.log`, `docs/analysis/docs-only-plan-overrides.log` (live sentinel use).
 - The `~/.claude/rules/` global rule corpus (LLM-generated, hand-curated — useful as a "known slop-prone" target set).
 

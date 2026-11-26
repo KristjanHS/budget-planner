@@ -8,11 +8,11 @@ Generates an Excel workbook that plans grant-project staff time and spend.
 
 ## Quick start
 
-Needs Python 3.14+ and [uv](https://docs.astral.sh/uv/). LibreOffice is only needed for the recalc step.
+Needs Python 3.14+ and [uv](https://docs.astral.sh/uv/). LibreOffice is optional. `scripts/recalc.py` needs it, and the tests that check formula values skip without it.
 
 ```bash
 git clone https://github.com/KristjanHS/budget-planner && cd budget-planner
-uv venv && source .venv/bin/activate
+uv venv --python 3.14 && source .venv/bin/activate
 uv pip install -e ".[dev]"
 make demo
 python scripts/recalc.py output/budget_plan_demo.xlsx
@@ -28,6 +28,7 @@ On Windows without WSL, install Python 3.14 from [python.org](https://www.python
 | `init.bat` | Generates an empty workbook |
 | `demo.bat` | Generates a workbook with demo data |
 | `rebuild.bat` | Rebuilds an existing workbook and keeps your entries |
+| `scripts/make_reproducer.bat` | Needs WSL. Copy it next to a confidential workbook and run it to get a synthetic copy with the same shape in `tmp/` |
 
 ## What it does
 
@@ -44,13 +45,13 @@ The workbook has 8 sheets, in tab order:
 | Trends | Burn rate, cumulative spend chart and per-person load |
 | Summary | Yearly totals and budget health per work package |
 
-Euro amounts come from FTE times a monthly rate per grade. Indirect costs add a flat 25% on top of direct personnel costs.
+Euro amounts come from FTE times a monthly rate per grade. Personnel is the only cost the workbook tracks, so indirect costs come out as a flat 25% of personnel EUR. The programme rule applies the 25% to all direct costs except subcontracting. Travel, equipment and other direct costs aren't in the workbook.
 
 ## How it works
 
 Python seeds a new workbook once. After that the workbook is the source of truth: `python -m budget_planner rebuild` reads Config and every value you entered on the input sheets, then regenerates all 8 sheets around them. So to change the plan, you edit a work package in Excel and rebuild.
 
-Everything derived is a live formula, so the file keeps working once it leaves Python. The catch is that Excel and LibreOffice don't always agree. LibreOffice treats `ISNUMBER(range)` inside a plain formula as an array; Excel collapses it to one value. A suite that recalculates through LibreOffice therefore stays green while Excel shows blank columns. One static test walks every built formula and fails on that shape.
+Everything derived is a live formula, so the file keeps working once it leaves Python. The catch is that Excel and LibreOffice don't always agree. LibreOffice treats `ISNUMBER(range)` inside a plain formula as an array; Excel collapses it to one value. A suite that recalculates through LibreOffice therefore stays green while Excel shows blank columns. One static test walks every built formula and fails on that shape, apart from two Actuals-Hours scan formulas it allowlists by exact pattern.
 
 For what-if work, `python -m budget_planner --snapshot PATH` copies the file to `<name>.snapshot.xlsx`, and `--restore PATH` brings it back after archiving the current version with a timestamp.
 
@@ -68,7 +69,7 @@ I built this with a coding agent: a written plan before each larger change, then
 make check
 ```
 
-This recalculates `output/budget_plan.xlsx` through LibreOffice and then runs pytest. `make test` runs pytest alone, which is faster but lets formula reads return empty values. The suite has 515 tests (static count of `def test_` lines under `tests/`). CI runs `make test` on Python 3.14 with headless LibreOffice, on every push to `main` and every pull request.
+This recalculates `output/budget_plan.xlsx` through LibreOffice if the file exists, then runs pytest. `make test` runs pytest alone. No test reads that file. Each test that checks formula values builds and recalculates its own workbook in a temp directory, and skips when LibreOffice is missing; set `REQUIRE_LIBREOFFICE=1` and those skips fail instead. The suite has 515 tests (static count of `def test_` lines under `tests/`). CI runs `make test` on Python 3.14 with headless LibreOffice and `REQUIRE_LIBREOFFICE=1`, on every push to `main` and every pull request.
 
 ## Limits
 

@@ -30,6 +30,8 @@ from budget_planner.timelog_plan import (
     SECTION_TITLE_WP_SUMMARY,
 )
 
+from tests.conftest import libreoffice_unavailable
+
 SCRIPTS_DIR = Path(__file__).parent.parent / "scripts"
 
 
@@ -64,11 +66,11 @@ def recalced_assigned_path(assigned_wb_path, tmp_path_factory):
         text=True,
     )
     if result.returncode != 0:
-        pytest.skip("LibreOffice not available")
+        libreoffice_unavailable("LibreOffice not available")
     try:
         json.loads(result.stdout)
     except json.JSONDecodeError:
-        pytest.skip("recalc.py produced non-JSON output")
+        libreoffice_unavailable("recalc.py produced non-JSON output")
     return str(dst)
 
 

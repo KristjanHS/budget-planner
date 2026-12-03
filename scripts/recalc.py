@@ -6,7 +6,6 @@ Recalculates all formulas in an Excel file using LibreOffice
 import json
 import os
 import platform
-import signal
 import subprocess
 import sys
 import zipfile
@@ -16,9 +15,13 @@ from office.soffice import get_soffice_env
 
 from openpyxl import load_workbook
 
-MACRO_DIR_MACOS = "~/Library/Application Support/LibreOffice/4/user/basic/Standard"
-MACRO_DIR_LINUX = "~/.config/libreoffice/4/user/basic/Standard"
 MACRO_FILENAME = "Module1.xba"
+
+# Seconds between timeout's SIGTERM and its SIGKILL (`timeout -k`).
+KILL_AFTER_S = 10
+# subprocess returncode when timeout's SIGKILL also killed timeout itself. A literal, since
+# signal.SIGKILL does not exist on Windows.
+SIGKILL_RC = -9
 
 RECALCULATE_MACRO = """<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE script:module PUBLIC "-//OpenOffice.org//DTD OfficeDocument 1.0//EN" "module.dtd">
@@ -63,25 +66,36 @@ def has_gtimeout():
         return False
 
 
-def setup_libreoffice_macro():
-    macro_dir = os.path.expanduser(MACRO_DIR_MACOS if platform.system() == "Darwin" else MACRO_DIR_LINUX)
-    macro_file = os.path.join(macro_dir, MACRO_FILENAME)
+def lo_profile_dir() -> Path:
+    """The LibreOffice profile recalc owns. The user's own profile is never read or written."""
+    cache = os.environ.get("XDG_CACHE_HOME") or os.path.join(os.path.expanduser("~"), ".cache")
+    return Path(cache).absolute() / "budget-planner" / "lo-profile"
 
-    # Exact match, not a substring check: a profile holding an older macro gets the current one.
-    if os.path.exists(macro_file) and Path(macro_file).read_text() == RECALCULATE_MACRO:
+
+def lo_profile_arg() -> str:
+    return "-env:UserInstallation=" + lo_profile_dir().as_uri()
+
+
+def setup_libreoffice_macro():
+    macro_dir = lo_profile_dir() / "user" / "basic" / "Standard"
+    macro_file = macro_dir / MACRO_FILENAME
+
+    # Exact match, not a substring check: the profile is recalc's own, so an older macro is replaced.
+    if macro_file.exists() and macro_file.read_text() == RECALCULATE_MACRO:
         return True
 
-    if not os.path.exists(macro_dir):
+    if not macro_dir.exists():
+        # First run: LibreOffice creates the profile, including the Standard library that lists Module1.
         subprocess.run(
-            ["soffice", "--headless", "--terminate_after_init"],
+            ["soffice", lo_profile_arg(), "--headless", "--terminate_after_init"],
             capture_output=True,
             timeout=10,
             env=get_soffice_env(),
         )
-        os.makedirs(macro_dir, exist_ok=True)
+        macro_dir.mkdir(parents=True, exist_ok=True)
 
     try:
-        Path(macro_file).write_text(RECALCULATE_MACRO)
+        macro_file.write_text(RECALCULATE_MACRO)
         return True
     except Exception:
         return False
@@ -89,15 +103,16 @@ def setup_libreoffice_macro():
 
 def recalc(filename, timeout=30):
     if not Path(filename).exists():
-        return {"error": f"File {filename} does not exist"}
+        return {"error": f"File {filename} does not exist", "timed_out": False}
 
     abs_path = str(Path(filename).absolute())
 
     if not setup_libreoffice_macro():
-        return {"error": "Failed to setup LibreOffice macro"}
+        return {"error": "Failed to setup LibreOffice macro", "timed_out": False}
 
     cmd = [
         "soffice",
+        lo_profile_arg(),
         "--headless",
         "--norestore",
         "vnd.sun.star.script:Standard.Module1.RecalculateAndSave?language=Basic&location=application",
@@ -105,12 +120,12 @@ def recalc(filename, timeout=30):
     ]
 
     # -k: oosplash catches the SIGTERM and lives on, and a bare `timeout` then waits on it
-    # forever. SIGKILL follows 10 s later, sent to timeout's whole process group, timeout
-    # included, so the run ends with returncode -9 instead of 124.
+    # forever. SIGKILL follows KILL_AFTER_S later, sent to timeout's whole process group,
+    # timeout included, so the run ends with returncode SIGKILL_RC instead of 124.
     if platform.system() == "Linux":
-        cmd = ["timeout", "-k", "10", str(timeout)] + cmd
+        cmd = ["timeout", "-k", str(KILL_AFTER_S), str(timeout)] + cmd
     elif platform.system() == "Darwin" and has_gtimeout():
-        cmd = ["gtimeout", "-k", "10", str(timeout)] + cmd
+        cmd = ["gtimeout", "-k", str(KILL_AFTER_S), str(timeout)] + cmd
 
     # Preserve chart XML — LibreOffice strips series data references on save
     chart_backups = {}
@@ -119,14 +134,23 @@ def recalc(filename, timeout=30):
             if name.startswith("xl/charts/") and name.endswith(".xml"):
                 chart_backups[name] = zin.read(name)
 
+    mtime_before = os.stat(abs_path).st_mtime_ns
     result = subprocess.run(cmd, capture_output=True, text=True, env=get_soffice_env())
 
-    # 124 / -SIGKILL = timed out; the formula-value check below still catches a recalc that never ran.
-    if result.returncode not in (0, 124, -signal.SIGKILL):
+    # A timeout with the file unmodified is an error: the macro never stored, so any
+    # cached values in it predate this run. A timeout after the macro's store() (LibreOffice
+    # lingering on exit) changed the mtime and goes on to the value checks below.
+    timed_out = result.returncode in (124, SIGKILL_RC)
+    if timed_out and os.stat(abs_path).st_mtime_ns == mtime_before:
+        return {
+            "error": f"LibreOffice timed out after {timeout}s without saving the workbook",
+            "timed_out": True,
+        }
+    if not timed_out and result.returncode != 0:
         error_msg = result.stderr or "Unknown error during recalculation"
         if "Module1" in error_msg or "RecalculateAndSave" not in error_msg:
-            return {"error": "LibreOffice macro not configured properly"}
-        return {"error": error_msg}
+            return {"error": "LibreOffice macro not configured properly", "timed_out": False}
+        return {"error": error_msg, "timed_out": False}
 
     # Restore chart XML that LibreOffice mangled
     if chart_backups:
@@ -234,10 +258,11 @@ def recalc(filename, timeout=30):
 
         wb.close()
 
+        result["timed_out"] = timed_out
         return result
 
     except Exception as e:
-        return {"error": str(e)}
+        return {"error": str(e), "timed_out": timed_out}
 
 
 def main():
@@ -252,6 +277,9 @@ def main():
         print("    - #VALUE!, #DIV/0!, #REF!, #NAME?, #NULL!, #NUM!")
         print("  - na_count: #N/A cells (intentional NA() — e.g., chart clipping)")
         print("  - formula_values_present: formula cells that produced a value")
+        print("  - timed_out: LibreOffice hit the timeout (an error if it never saved)")
+        print("\nLibreOffice runs on its own profile: $XDG_CACHE_HOME/budget-planner/lo-profile")
+        print("(default ~/.cache/...), never the user's.")
         print("\nExits non-zero on 'errors_found' / 'not_recalculated' / 'error'.")
         sys.exit(1)
 

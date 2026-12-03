@@ -423,8 +423,8 @@ Short pointers for agents. Full human runbooks live under `docs/human/`: human r
 | Symptom | Fix |
 |---------|-----|
 | Tests report "skipped"; `demo_recalc` fixture unavailable | Install LibreOffice. |
-| `recalc.py` succeeds but `data_only=True` cells are `None` | Delete `~/.config/libreoffice/4/user/basic/Standard/`, retry. |
-| `recalc.py` exits 124 (timeout) | Kill stale soffice + remove lock: `pkill -f soffice && rm -f ~/.config/libreoffice/.~lock.*`, retry. |
+| `recalc.py` reports `not_recalculated` (`data_only=True` cells are `None`) | Delete recalc's own LibreOffice profile, `${XDG_CACHE_HOME:-~/.cache}/budget-planner/lo-profile`, retry. |
+| `recalc.py` reports `"timed_out": true` | Kill stale soffice + remove the profile lock: `pkill -f soffice && rm -f "${XDG_CACHE_HOME:-$HOME/.cache}/budget-planner/lo-profile/user/.lock"`, retry. |
 | LO crashes with `--headless` in a container | `unset DISPLAY`, retry. |
 
 ### Debugging against the user's real workbook

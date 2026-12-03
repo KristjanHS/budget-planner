@@ -41,17 +41,11 @@ else
     exit 1
 fi
 
-# 3. Macro directory
-MACRO_DIR="$HOME/.config/libreoffice/4/user/basic/Standard"
-echo -n "Macro dir: "
-if [ -d "$MACRO_DIR" ]; then
-    echo "OK ($MACRO_DIR)"
-else
-    echo "Missing — initializing..."
-    soffice --headless --terminate_after_init 2>/dev/null
-    mkdir -p "$MACRO_DIR"
-    echo "Created $MACRO_DIR"
-fi
+# 3. Recalc profile: recalc.py runs LibreOffice on a profile of its own and creates it
+#    (macro included) on first use. The user's ~/.config/libreoffice is never touched.
+LO_PROFILE="${XDG_CACHE_HOME:-$HOME/.cache}/budget-planner/lo-profile"
+echo -n "Recalc profile: "
+if [ -d "$LO_PROFILE" ]; then echo "OK ($LO_PROFILE)"; else echo "not yet created — the first recalc creates it"; fi
 
 # 4. End-to-end recalc probe
 echo -n "Recalc probe: "
@@ -76,8 +70,8 @@ echo "=== Pre-flight complete ==="
 | # | Symptom | Cause | Fix |
 |---|---------|-------|-----|
 | 1 | `demo_recalc` fixture skips; tests show "skipped" | LO not installed | `sudo apt-get install -y libreoffice-calc` |
-| 2 | `recalc.py` succeeds but all formula cells are `None` with `data_only=True` | Macro didn't execute (`calculateAll()` never ran) | Delete macro dir and retry: `rm -rf ~/.config/libreoffice/4/user/basic/Standard/ && python scripts/recalc.py file.xlsx` |
-| 3 | `recalc.py` returns exit code 124 (timeout) | Stale LO process holds a lock | `pkill -f soffice && rm -f ~/.config/libreoffice/.~lock.* && retry` |
+| 2 | `recalc.py` reports `"status": "not_recalculated"` (formula cells `None` with `data_only=True`) | Macro didn't execute (`calculateAll()` never ran) | Delete recalc's profile and retry; it is rebuilt on the next run: `rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/budget-planner/lo-profile" && python scripts/recalc.py file.xlsx` |
+| 3 | `recalc.py` reports `"timed_out": true` | LibreOffice hung or ran past the timeout; a stale LO process may hold the profile lock | `pkill -f soffice && rm -f "${XDG_CACHE_HOME:-$HOME/.cache}/budget-planner/lo-profile/user/.lock"`, then retry |
 | 4 | LO crashes on startup even with `--headless` | Container display config interferes | `unset DISPLAY` then retry |
 
 **Diagnosis for failure #2** — verify whether LO wrote cached values:

@@ -6,6 +6,7 @@ Recalculates all formulas in an Excel file using LibreOffice
 import json
 import os
 import platform
+import signal
 import subprocess
 import sys
 import zipfile
@@ -25,17 +26,21 @@ RECALCULATE_MACRO = """<?xml version="1.0" encoding="UTF-8"?>
     Sub RecalculateAndSave()
       ThisComponent.calculateAll()
 
-      ' Auto-fit column widths on all sheets
+      ' Auto-fit column widths on all sheets, used columns only: LibreOffice 7.4+
+      ' sheets have 16384 columns, and fitting every one outruns the recalc timeout.
       Dim oSheets As Object
       oSheets = ThisComponent.getSheets()
       Dim i As Long
       For i = 0 To oSheets.getCount() - 1
         Dim oSheet As Object
         oSheet = oSheets.getByIndex(i)
+        Dim oCursor As Object
+        oCursor = oSheet.createCursor()
+        oCursor.gotoEndOfUsedArea(False)
         Dim oCols As Object
         oCols = oSheet.getColumns()
         Dim j As Long
-        For j = 0 To oCols.getCount() - 1
+        For j = 0 To oCursor.getRangeAddress().EndColumn
           Dim oCol As Object
           oCol = oCols.getByIndex(j)
           oCol.OptimalWidth = True
@@ -62,7 +67,8 @@ def setup_libreoffice_macro():
     macro_dir = os.path.expanduser(MACRO_DIR_MACOS if platform.system() == "Darwin" else MACRO_DIR_LINUX)
     macro_file = os.path.join(macro_dir, MACRO_FILENAME)
 
-    if os.path.exists(macro_file) and "RecalculateAndSave" in Path(macro_file).read_text():
+    # Exact match, not a substring check: a profile holding an older macro gets the current one.
+    if os.path.exists(macro_file) and Path(macro_file).read_text() == RECALCULATE_MACRO:
         return True
 
     if not os.path.exists(macro_dir):
@@ -98,10 +104,13 @@ def recalc(filename, timeout=30):
         abs_path,
     ]
 
+    # -k: oosplash catches the SIGTERM and lives on, and a bare `timeout` then waits on it
+    # forever. SIGKILL follows 10 s later, sent to timeout's whole process group, timeout
+    # included, so the run ends with returncode -9 instead of 124.
     if platform.system() == "Linux":
-        cmd = ["timeout", str(timeout)] + cmd
+        cmd = ["timeout", "-k", "10", str(timeout)] + cmd
     elif platform.system() == "Darwin" and has_gtimeout():
-        cmd = ["gtimeout", str(timeout)] + cmd
+        cmd = ["gtimeout", "-k", "10", str(timeout)] + cmd
 
     # Preserve chart XML — LibreOffice strips series data references on save
     chart_backups = {}
@@ -112,7 +121,8 @@ def recalc(filename, timeout=30):
 
     result = subprocess.run(cmd, capture_output=True, text=True, env=get_soffice_env())
 
-    if result.returncode != 0 and result.returncode != 124:
+    # 124 / -SIGKILL = timed out; the formula-value check below still catches a recalc that never ran.
+    if result.returncode not in (0, 124, -signal.SIGKILL):
         error_msg = result.stderr or "Unknown error during recalculation"
         if "Module1" in error_msg or "RecalculateAndSave" not in error_msg:
             return {"error": "LibreOffice macro not configured properly"}

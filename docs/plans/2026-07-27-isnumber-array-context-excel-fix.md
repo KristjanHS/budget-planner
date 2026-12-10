@@ -1,7 +1,7 @@
 # `ISNUMBER(range)` has no array context in Excel — Actuals EUR fix
 
 **Date:** 2026-07-27
-**Status:** diagnosis confirmed against Excel-computed evidence; ready to implement
+**Status:** Stage A (Actuals EUR) shipped 2026-07-27 (`4caa697`, `6a36c04`, `3b234c0`); Stage B (Actuals-Hours) deferred; real-Excel check owed.
 **Scope:** Actuals EUR path only. Actuals-Hours is a **named, deferred gap** (§Stage B) at the
 user's request — hours are not being filled at this stage.
 **Supersedes the root cause in:** `2026-07-27-actuals-posted-idx-cse-design.md` (docs/plans/),

@@ -109,9 +109,9 @@ TEAM = [
 # ── EXTERNAL COMMITMENTS ──
 # Seed data only — Excel Capacity sheet is primary after first generation
 EXTERNAL_COMMITMENTS = [
-    {"person": "Alice", "project": "ProjectX", "fte": 2.0, **_months(0, 1 / 2), "is_eu": False},
-    {"person": "Bob", "project": "ProjectX", "fte": 2.0, **_months(0, 1), "is_eu": False},
-    {"person": "Bob", "project": "HorizonEU-Alpha", "fte": 2.0, **_months(0, 1 / 2), "is_eu": True},
+    {"person": "Alice", "project": "Project A", "fte": 2.8, **_months(0, 1 / 2), "is_eu": False},
+    {"person": "Bob", "project": "Project A", "fte": 2.8, **_months(0, 1), "is_eu": False},
+    {"person": "Bob", "project": "Project B", "fte": 2.1, **_months(0, 1 / 2), "is_eu": True},
 ]
 
 

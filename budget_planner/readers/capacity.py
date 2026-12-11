@@ -266,7 +266,7 @@ def read_capacity_sheet(ws, config_wps, project_months=None, month_col_start=MON
             "person_groups": {
                 "Alice": {
                     "wp_values": {"WP1": [60 monthly values], ...},
-                    "external_values": {"ProjectX": [60 values], ...},
+                    "external_values": {"Project A": [60 values], ...},
                 },
                 ...
             }

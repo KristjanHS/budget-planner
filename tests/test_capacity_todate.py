@@ -138,7 +138,7 @@ def test_external_rows_empty_on_todate_block(cap_formulas, todate_cols):
     ext_row = None
     for r in range(alice_header + 1, alice_header + 20):
         a = cap_formulas.cell(r, 1).value
-        if isinstance(a, str) and a == "ProjectX":
+        if isinstance(a, str) and a == "Project A":
             ext_row = r
             break
     assert ext_row is not None

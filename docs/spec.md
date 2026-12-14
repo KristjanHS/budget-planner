@@ -31,7 +31,7 @@ flowchart TD
 
 The diagram omits `Actuals-Hours` (per-person hour entry; forecast EUR derives per-WP on Actuals from posted-cumulative slope) and `Timelog Plan` (terminal — Config refs in, nothing out).
 
-User-facing tab order: **Config → Timelog Plan → Actuals-Hours → Capacity → Plan → Actuals → Trends → Summary**. Positions 1-3 hold frequently-edited tabs.
+User-facing tab order: **Config → Timelog Plan → Actuals-Hours → Capacity → Plan → Trends → Actuals → Summary**. Positions 1-3 hold frequently-edited tabs.
 
 ---
 
@@ -292,14 +292,13 @@ Everything else (formulas, styling, CF, charts, Plan/Summary/Trends) is overwrit
 ### Preserved data structures
 
 ```python
-preserved_capacity: dict[tuple[str, str], list[float | None]]  # (person, wp_id) → [monthly]
 preserved_actuals: dict[str, list[float | None]]               # wp_id → [monthly EUR]
 ```
 
 ### Orphan detection
 
-- Person removed from team: Capacity entries dropped (warning).
-- WP removed from config: Capacity + Actuals entries dropped (warning).
+- Person removed from team: their Config assignments, Actuals-Hours entries and Timelog Plan cells dropped (warning).
+- WP removed from config: its Config assignments, Actuals EUR values, Actuals-Hours entries and Timelog Plan cells dropped (warning).
 - External commitment references missing team member: hard error.
 
 All orphaned data printed to stderr at rebuild. Hard errors abort; warnings do not.

@@ -2,10 +2,10 @@
 
 ## Required System Dependencies
 
-### LibreOffice (CRITICAL)
+### LibreOffice
 
-LibreOffice is the project's formula calculation engine — not optional.
-Without it, ~40% of the test suite is untestable (tests skip, not fail).
+Generating a workbook doesn't need LibreOffice. `scripts/recalc.py` does, and without it
+the tests that check formula values skip instead of failing.
 
 ```bash
 sudo apt-get update && sudo apt-get install -y libreoffice-calc
@@ -82,7 +82,7 @@ python scripts/recalc.py /tmp/test.xlsx
 python3 -c "
 import zipfile
 with zipfile.ZipFile('/tmp/test.xlsx') as z:
-    xml = z.read('xl/worksheets/sheet2.xml').decode()
+    xml = z.read('xl/worksheets/sheet5.xml').decode()
     count = xml.count('<v>')
     print(f'<v> elements in Plan sheet: {count}')
     if count == 0: print('PROBLEM: LO did not write cached values')

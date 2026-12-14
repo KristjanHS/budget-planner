@@ -1075,9 +1075,9 @@
 <div class="section">
   <h2>Diagram 5: Round-Trip / Rebuild Flow</h2>
   <p class="section-desc">
-    The rebuild cycle preserves user-entered data (Capacity FTE allocations and
-    Actuals EUR costs) while regenerating all formulas, formatting, and cross-sheet
-    wiring. A snapshot/restore mechanism enables scenario comparison.
+    The rebuild cycle preserves user-entered data (Config tables, Actuals EUR
+    costs and Actuals-Hours entries) while regenerating all formulas, formatting, and
+    cross-sheet wiring. Capacity is overwritten from the Config tables. A snapshot/restore mechanism enables scenario comparison.
   </p>
 
   <svg viewBox="0 0 1100 700" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Round-Trip Rebuild Flow" style="width:100%;height:auto;">
@@ -1108,8 +1108,8 @@
       <rect x="0" y="16" width="320" height="16" fill="#4299e1"/>
       <text x="160" y="23" text-anchor="middle" fill="white" font-size="14" font-weight="bold">Live Workbook</text>
       <text x="160" y="55" text-anchor="middle" fill="#2d3748" font-size="11" font-weight="600">User edits in Excel:</text>
-      <text x="20" y="75" fill="#2b6cb0" font-size="11">&#x25CF; Capacity FTE (blue input cells)</text>
-      <text x="20" y="92" fill="#2b6cb0" font-size="11">&#x25CF; Actuals EUR (blue input cells)</text>
+      <text x="20" y="75" fill="#2b6cb0" font-size="11">&#x25CF; Config tables (team, WPs, assignments)</text>
+      <text x="20" y="92" fill="#2b6cb0" font-size="11">&#x25CF; Actuals EUR, Actuals-Hours (blue input cells)</text>
       <text x="20" y="109" fill="#2b6cb0" font-size="11">&#x25CF; current_month (Trends!B1)</text>
     </g>
 
@@ -1121,11 +1121,11 @@
       <text x="140" y="22" text-anchor="middle" fill="white" font-size="13" font-weight="bold">Extract (reader.py)</text>
       <text x="15" y="52" fill="#4a5568" font-size="10">read_config_sheet &rarr; params + WPs</text>
       <text x="15" y="68" fill="#4a5568" font-size="10">read_team_sheet &rarr; roster + shares</text>
-      <text x="15" y="84" fill="#4a5568" font-size="10">read_capacity_sheet &rarr; FTE values</text>
+      <text x="15" y="84" fill="#4a5568" font-size="10">read_actuals_hours_sheet &rarr; hours</text>
       <text x="15" y="100" fill="#4a5568" font-size="10">read_actuals_values &rarr; EUR values</text>
       <text x="15" y="116" fill="#718096" font-size="10">current_month &larr; Trends!B1 (grouping only)</text>
       <line x1="15" y1="125" x2="265" y2="125" stroke="#e2e8f0"/>
-      <text x="15" y="142" fill="#48bb78" font-size="10" font-weight="600">&#x2713; Capacity FTE</text>
+      <text x="15" y="142" fill="#48bb78" font-size="10" font-weight="600">&#x2713; Config tables, Actuals EUR, Actuals-Hours</text>
     </g>
 
     <!-- ===== Node 3: Validate (bottom center) ===== -->
@@ -1149,8 +1149,8 @@
       <text x="140" y="22" text-anchor="middle" fill="white" font-size="13" font-weight="bold">Regenerate (_build_all_sheets)</text>
       <text x="15" y="52" fill="#4a5568" font-size="10">Full 14-step build pipeline</text>
       <text x="15" y="68" fill="#4a5568" font-size="10">Preserved values injected at build steps:</text>
-      <text x="25" y="84" fill="#48bb78" font-size="10">&#x2713; Capacity FTE &rarr; step 4</text>
-      <text x="25" y="100" fill="#48bb78" font-size="10">&#x2713; Actuals EUR &rarr; step 7</text>
+      <text x="25" y="84" fill="#48bb78" font-size="10">&#x2713; Config tables &rarr; step 1</text>
+      <text x="25" y="100" fill="#48bb78" font-size="10">&#x2713; Actuals EUR &rarr; step 7, Actuals-Hours &rarr; its tab</text>
       <text x="15" y="120" fill="#4a5568" font-size="10">Timestamped backup before overwrite</text>
       <text x="15" y="136" fill="#4a5568" font-size="10">Protection + column grouping applied</text>
       <text x="15" y="152" fill="#4a5568" font-size="10">Output: updated .xlsx &rarr; Live Workbook</text>
@@ -1201,7 +1201,7 @@
       <line x1="20" y1="30" x2="1000" y2="30" stroke="#e2e8f0"/>
 
       <text x="40" y="52" fill="#48bb78" font-size="11" font-weight="bold">&#x2713; Preserved</text>
-      <text x="160" y="52" fill="#4a5568" font-size="10">Actuals EUR, Capacity FTE</text>
+      <text x="160" y="52" fill="#4a5568" font-size="10">Config tables, Actuals EUR, Actuals-Hours</text>
 
       <text x="430" y="52" fill="#4299e1" font-size="11" font-weight="bold">&#x21BB; Re-seeded on rebuild</text>
       <text x="610" y="52" fill="#4a5568" font-size="10">current_month (read for column grouping only)</text>

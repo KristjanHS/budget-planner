@@ -11,11 +11,13 @@ If either assertion fails, a cell value is leaking — investigate immediately.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import openpyxl
 from openpyxl.cell.cell import Cell
 
+from budget_planner.readers.config import read_externals_from_config, read_team_from_config
 from budget_planner.workbook import init_workbook
 from scripts.make_reproducer import make_reproducer
 from scripts.shape_fingerprint import extract_fingerprint
@@ -33,11 +35,12 @@ def _seed_with_marker(path: Path) -> None:
     headers) to locate data regions. Destroying those breaks extraction
     before the privacy contract can even be evaluated.
 
-    So: we seed every numeric cell (all user data is numeric or in col B+)
-    and every string cell from column B onwards. Column A strings are left
-    intact — they are structural labels the reader needs. The privacy
-    claim being tested is: *user data values* (col B+ strings, all
-    numerics) must never appear in the fingerprint or synthetic.
+    So: we seed every numeric cell, every string cell from column B
+    onwards, and the person names in column A (assignments, external
+    commitments, roster). Other column A strings are left intact: labels
+    and headers, but also WP IDs, period names and grades. The privacy
+    claim being tested is: seeded values must never appear in the
+    fingerprint or synthetic.
     """
     init_workbook(str(path))
     wb = openpyxl.load_workbook(path)
@@ -63,7 +66,16 @@ def _seed_with_marker(path: Path) -> None:
                 # Every numeric cell becomes the magic number — this is
                 # where user FTE/rate/schedule data lives.
                 cell.value = MAGIC_NUMERIC
+    for named_range in ("assign_persons", "ext_persons", "roster_ftes"):
+        _, ref = next(wb.defined_names[named_range].destinations)
+        rows = [int(n) for n in re.findall(r"\d+", ref)]
+        for row in range(rows[0], rows[-1] + 1):
+            name_cell = ws.cell(row, 1)
+            assert isinstance(name_cell, Cell)
+            name_cell.value = f"{MARKER}-{name_cell.coordinate}"
     wb.save(path)
+    assert any(MARKER in p["name"] for p in read_team_from_config(ws)), "No roster name was seeded"
+    assert any(MARKER in e["person"] for e in read_externals_from_config(ws)), "No external name was seeded"
 
 
 def test_marker_never_leaks_through_reproducer_pipeline(tmp_path: Path) -> None:

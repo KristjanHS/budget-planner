@@ -16,13 +16,17 @@ Override the output directory with `--out-dir`:
 python -m scripts.make_reproducer output/<your_confidential>.xlsx --out-dir some/dir
 ```
 
-From Windows:
+From Windows, through WSL: set `DISTRO` and `REPO_WSL` (the full path, without `~`) at the top of
+`scripts\make_reproducer.bat`, copy it into the folder that holds the workbook, and double-click it.
+It takes no arguments and expects exactly one `.xlsx` in that folder. The repo's `.venv` must already
+exist. To create it, run this inside WSL from the repo root:
 
-```bat
-scripts\make_reproducer.bat output\<your_confidential>.xlsx
+```bash
+uv venv --python 3.14 && source .venv/bin/activate
+uv pip install -e ".[dev]"
 ```
 
-Outputs always land as `<out-dir>/synthetic.xlsx` and `<out-dir>/fp.json`
+Outputs land as `<out-dir>/synthetic.xlsx` and `<out-dir>/fp.json`
 (default `tmp/`). The synthetic workbook has the same table shapes (row counts
 per Config section, named-range spans, cross-sheet formula targets) as your
 real file, populated with deterministic fake data (`Person_01`, `WP_A`, fixed
@@ -38,15 +42,16 @@ Do NOT send the real workbook. Claude will not open it.
 
 ## Privacy guarantees
 
-- `scripts/shape_fingerprint.py` reads only row counts, named-range spans, and
-  formula coordinates. No cell values ever leave the real file.
+- `scripts/shape_fingerprint.py` reads only row counts, sheet names, named-range
+  spans, and formula coordinates. No cell values ever leave the real file.
 - `scripts/build_from_shape.py` synthesises all names and numbers
   deterministically from the fingerprint. It never receives cell values from
   your real file.
-- The pipeline is guarded by `tests/test_privacy_canary.py` — seeds every
-  Config cell with a marker string, runs the full pipeline, and asserts the
-  marker never appears in the fingerprint JSON or the synthetic workbook.
-  If any cell value ever leaks, this test fails loudly.
+- The pipeline is guarded by `tests/test_privacy_canary.py` — seeds the
+  Config sheet's numbers, person names and text outside column A with markers, runs the
+  full pipeline, and asserts that no marker appears in the fingerprint JSON or
+  the synthetic workbook. The rest of column A (labels, WP IDs, period names,
+  grades) and the other sheets are not seeded.
 
 ## Re-running after a fix
 

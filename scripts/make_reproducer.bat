@@ -7,11 +7,13 @@ REM
 REM  Copy this file into the folder that holds your confidential
 REM  .xlsx workbook. Double-click (or run from cmd) and it will:
 REM    1. Find the single .xlsx in its own folder.
-REM    2. Invoke the WSL python to run scripts.make_reproducer.
+REM    2. Invoke the repo's WSL .venv python to run scripts.make_reproducer.
 REM    3. Write fp.json + synthetic.xlsx into <REPO>/tmp/ in WSL.
 REM
-REM  No editing required. Assumes the repo lives at the WSL path
-REM  below (adjust once if you ever move the checkout).
+REM  Before the first run, set DISTRO and REPO_WSL below. REPO_WSL
+REM  must be the full WSL path, such as /home/you/projects/budget-planner.
+REM  A path starting with ~ does not work. The repo's .venv must exist
+REM  (created inside WSL, see Quick start in README.md).
 REM ============================================================
 
 set "DISTRO=Ubuntu-22.04"
@@ -58,7 +60,7 @@ echo Repo (WSL)    : %REPO_WSL%
 echo Output        : %REPO_WSL%/tmp/fp.json  +  synthetic.xlsx
 echo.
 
-wsl -d %DISTRO% bash -lc "cd '%REPO_WSL%' && python3 -m scripts.make_reproducer '%XLSX_WSL%'"
+wsl -d %DISTRO% bash -lc "cd '%REPO_WSL%' && .venv/bin/python -m scripts.make_reproducer '%XLSX_WSL%'"
 set "RC=%ERRORLEVEL%"
 
 if not "%RC%"=="0" (

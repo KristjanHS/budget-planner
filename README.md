@@ -27,8 +27,8 @@ On Windows without WSL, install Python 3.14 from [python.org](https://www.python
 | `setup.bat` | Creates `.venv` and installs dependencies. Run once |
 | `init.bat` | Generates an empty workbook |
 | `demo.bat` | Generates a workbook with demo data |
-| `rebuild.bat` | Rebuilds an existing workbook and keeps your entries |
-| `scripts/make_reproducer.bat` | Needs WSL. Copy it next to a confidential workbook and run it to get a synthetic copy with the same shape in `tmp/` |
+| `rebuild.bat` | Rebuilds `output/budget_plan.xlsx`. [How it works](#how-it-works) lists which entries survive |
+| `scripts/make_reproducer.bat` | Needs WSL and the repo's `.venv`, created inside WSL with the `uv venv` and `uv pip install` commands in [Quick start](#quick-start). Set `DISTRO` and `REPO_WSL` (the full path, without `~`) at the top of the file, then copy it next to a confidential workbook and run it. Writes a synthetic copy with the same shape to the repo's `tmp/` |
 
 ## What it does
 
@@ -39,17 +39,19 @@ The workbook has 8 sheets, in tab order:
 | Config | Project parameters, the work-package table, team roster and grade rates |
 | Timelog Plan | One work-package label per person per month, for timesheets that need whole-month entries |
 | Actuals-Hours | Hours each person logged per work package per month |
-| Capacity | Monthly FTE per person across work packages and outside projects; cells turn amber above 80% load and red above 100% |
+| Capacity | Monthly FTE (full-time equivalent) per person across work packages and outside projects; cells turn amber above 80% load and red above 100% |
 | Plan | Planned FTE per work package, summed from Capacity |
-| Actuals | Posted cumulative EUR per work package from the accountant, checked against each budget ceiling |
 | Trends | Burn rate, cumulative spend chart and per-person load |
+| Actuals | Posted cumulative EUR per work package from the accountant, checked against each budget ceiling |
 | Summary | Yearly totals and budget health per work package |
 
 Euro amounts come from FTE times a monthly rate per grade. Personnel is the only cost the workbook tracks, so indirect costs come out as a flat 25% of personnel EUR. The programme rule applies the 25% to all direct costs except subcontracting. Travel, equipment and other direct costs aren't in the workbook.
 
 ## How it works
 
-Python seeds a new workbook once. After that the workbook is the source of truth: `python -m budget_planner rebuild` reads Config and every value you entered on the input sheets, then regenerates all 8 sheets around them. So to change the plan, you edit a work package in Excel and rebuild.
+Python seeds a new workbook once. After that the workbook is the source of truth: `python -m budget_planner rebuild` reads Config and the figures you entered on Actuals and Actuals-Hours, then regenerates all 8 sheets around them. So to change the plan, you edit a work package or an assignment on Config and rebuild.
+
+Rebuild overwrites monthly FTE typed into Capacity. It also re-solves the Timelog Plan from the month set in Config's "Rebuild from month #", which defaults to 1, the whole plan. The old file is kept as a timestamped copy.
 
 Everything derived is a live formula, so the file keeps working once it leaves Python. The catch is that Excel and LibreOffice don't always agree. LibreOffice treats `ISNUMBER(range)` inside a plain formula as an array; Excel collapses it to one value. A suite that recalculates through LibreOffice therefore stays green while Excel shows blank columns. One static test walks every built formula and fails on that shape, apart from two Actuals-Hours scan formulas it allowlists by exact pattern.
 
@@ -61,7 +63,15 @@ The design, down to the cross-sheet formula graph, is in [docs/spec.md](docs/spe
 
 ## How it was built
 
-I built this with a coding agent: a written plan before each larger change, then review of what came back. Those plans are in [docs/plans/](docs/plans/). The agent got one bug wrong twice. Actuals columns rendered blank in Excel, and its first fix blamed `COLUMN(range)` for needing array entry. That fix shipped. The columns stayed blank. What found the real cause was reading the values Excel had cached in a file I'd saved, which pointed at `ISNUMBER(range)`; LibreOffice computes that formula correctly, so no recalc test could ever have caught it, and the fix shipped with the static formula guard. Cutting scope went better. The redesign of the actuals input took the most aggressive of three options and deleted a forecast tab, a forecast band and three derived rows that recomputed numbers shown elsewhere. I also wanted agent help on bugs in my real workbook without sharing its numbers, so a reproducer rebuilds a confidential file as a synthetic one with the same shape. A canary test plants a marker in every input cell and fails if it shows up in the output. The working method is written up in [claudeconf](https://github.com/KristjanHS/claudeconf).
+I built this with a coding agent: a written plan before each larger change, then review of what came back. Those plans are in [docs/plans/](docs/plans/).
+
+The agent got one bug wrong twice. Actuals columns rendered blank in Excel, and its first fix blamed `COLUMN(range)` for needing array entry. That fix shipped. The columns stayed blank. What found the real cause was reading the values Excel had cached in a file I'd saved, which pointed at `ISNUMBER(range)`; LibreOffice computes that formula correctly, so no recalc test could ever have caught it, and the fix shipped with the static formula guard.
+
+Cutting scope went better. The redesign of the actuals input took the most aggressive of three options and deleted a forecast tab, a forecast band and three derived rows that recomputed numbers shown elsewhere.
+
+I also wanted agent help on bugs in my real workbook without sharing its numbers, so a reproducer rebuilds a confidential file as a synthetic one with the same shape. A canary test plants markers in the Config sheet's numbers, its people's names and its text outside column A, and fails if one shows up in the output.
+
+The working method is written up in [claudeconf](https://github.com/KristjanHS/claudeconf).
 
 ## Tests
 
@@ -69,7 +79,9 @@ I built this with a coding agent: a written plan before each larger change, then
 make check
 ```
 
-This recalculates `output/budget_plan.xlsx` through LibreOffice if the file exists, then runs pytest. `make test` runs pytest alone. No test reads that file. Each test that checks formula values builds and recalculates its own workbook in a temp directory, and skips when LibreOffice is missing; set `REQUIRE_LIBREOFFICE=1` and those skips fail instead. The suite has 515 tests (static count of `def test_` lines under `tests/`). CI runs `make test` on Python 3.14 with headless LibreOffice and `REQUIRE_LIBREOFFICE=1`, on every push to `main` and every pull request.
+This recalculates `output/budget_plan.xlsx` through LibreOffice if the file exists, then runs pytest. No test reads that file. `make test` runs pytest alone.
+
+Each test that checks formula values builds and recalculates its own workbook in a temp directory, and skips when LibreOffice is missing; set `REQUIRE_LIBREOFFICE=1` and those skips fail instead. The suite has 517 tests (static count of `def test_` lines under `tests/`). CI runs `make test` on Python 3.14 with headless LibreOffice and `REQUIRE_LIBREOFFICE=1`, on every push to `main` and every pull request.
 
 ## Limits
 
@@ -82,7 +94,7 @@ This recalculates `output/budget_plan.xlsx` through LibreOffice if the file exis
 ## Docs
 
 - [docs/human/](docs/human/): background on the grant budgeting model, plus how-tos for LibreOffice setup and for debugging a real workbook
-- `docs/analysis/`: past audits of the code and tests
+- [docs/analysis/](docs/analysis/): past audits of the code and tests
 
 ## License
 

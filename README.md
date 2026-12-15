@@ -91,7 +91,7 @@ Each test that checks formula values builds and recalculates its own workbook in
 - Needs Python 3.14 or newer.
 - Tracks one partner's share of a grant; there is no multi-partner view.
 - Projects run 1 to 120 months (`PROJECT_MONTHS`).
-- In Excel, the latest-month scans on Actuals-Hours still return 0, because they keep the `ISNUMBER(range)` shape. So actual person-months read 0: Capacity's Actual PM column divides each row's cumulative hours by `hours_per_fte_month`, and those cumulative hours come out 0 however many hours are entered. The hours through-month in `Actuals-Hours!C1` also reads 0 unless you type a month into B1. The Actuals EUR sheet is fixed.
+- In Excel, the latest-month scans on Actuals-Hours still return 0, because they keep the `ISNUMBER(range)` shape. So actual person-months read 0: Capacity's Actual PM column divides each row's cumulative hours by `hours_per_fte_month`, and those cumulative hours come out 0 however many hours are entered. The automatic hours through-month in `Actuals-Hours!C1` reads 0, so the one in use (D1) is 0 too unless you type a month into B1. The Actuals EUR sheet is fixed.
 
 ## Docs
 

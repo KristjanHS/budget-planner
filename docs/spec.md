@@ -301,7 +301,7 @@ preserved_actuals: dict[str, list[float | None]]               # wp_id → [mont
 - WP removed from config: its Config assignments, Actuals EUR values, Actuals-Hours entries and Timelog Plan cells dropped (warning).
 - External commitment references missing team member: hard error.
 
-All orphaned data printed to stderr at rebuild. Hard errors abort; warnings do not.
+Warnings go to stdout as `  WARNING: …` lines and the rebuild continues; hard errors raise `ValueError` and abort it.
 
 ### Row-span resolution (named-range-primary)
 

@@ -19,3 +19,7 @@ tmp/
 # contents are potentially confidential — track the folder, ignore contents.
 diff/*
 !diff/.gitkeep
+
+# Other agents' editor config; not used here
+.cursor/
+.codex/

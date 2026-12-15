@@ -15,7 +15,7 @@ When tests return None from `data_only=True`: verify recalc actually ran (`<v>` 
 If a single test fails unexpectedly on an otherwise-passing suite, re-run after `uv pip install -e .` before investigating — stale editable installs cause phantom failures.
 Pass `timeout: 300000` up front for full `pytest tests/ -q` runs; the suite exceeds Bash's default. Targeted sub-suites don't need the override.
 `output/` is gitignored whole (workbooks embed seed data); never `git add -f` anything under it.
-Always include editor-config dirs (`.codex/`, `.cursor/`, `.vscode/`) in commits when present.
+Always include `.vscode/` in commits when present; `.cursor/` and `.codex/` are gitignored.
 
 ## Linting
 Run `make lint` (pyright + `ruff check` + `ruff format --check`, all full-project) before committing. Fix all errors.

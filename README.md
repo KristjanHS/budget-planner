@@ -2,6 +2,8 @@
 
 Generates an Excel workbook that plans grant-project staff time and spend.
 
+It is for the person who plans and reports staff time for one partner in an EU-funded grant project. I use it for my own project's budget.
+
 [![test](https://github.com/KristjanHS/budget-planner/actions/workflows/test.yml/badge.svg)](https://github.com/KristjanHS/budget-planner/actions/workflows/test.yml)
 
 ![Capacity sheet with demo data: monthly FTE per person and work package, totals amber above 80% load and red above 100%](docs/demo.png)
@@ -65,11 +67,11 @@ The design, down to the cross-sheet formula graph, is in [docs/spec.md](docs/spe
 
 I built this with a coding agent: a written plan before each larger change, then review of what came back. Those plans are in [docs/plans/](docs/plans/).
 
-The agent got one bug wrong twice. Actuals columns rendered blank in Excel, and its first fix blamed `COLUMN(range)` for needing array entry. That fix shipped. The columns stayed blank. What found the real cause was reading the values Excel had cached in a file I'd saved, which pointed at `ISNUMBER(range)`; LibreOffice computes that formula correctly, so no recalc test could ever have caught it, and the fix shipped with the static formula guard.
+The agent got one bug wrong twice. Actuals columns rendered blank in Excel, and its first fix blamed `COLUMN(range)` for needing array entry. That fix shipped. The columns stayed blank. Its second mistake was the account of why the tests missed it: it said no test covered gaps between postings, but `tests/test_actuals_posted.py` did, and had stayed green ([archived design doc](docs/plans/archive/2026-07-27-actuals-posted-idx-cse-design.md), item 4, corrected in `1ec128f`). What found the real cause was reading the values Excel had cached in a file I'd saved, which pointed at `ISNUMBER(range)`; LibreOffice computes that formula correctly, so no recalc test could ever have caught it, and the fix shipped with the static formula guard.
 
 Cutting scope went better. The redesign of the actuals input took the most aggressive of three options and deleted a forecast tab, a forecast band and three derived rows that recomputed numbers shown elsewhere.
 
-I also wanted agent help on bugs in my real workbook without sharing its numbers, so a reproducer rebuilds a confidential file as a synthetic one with the same shape. A canary test plants markers in the Config sheet's numbers, its people's names and its text outside column A, and fails if one shows up in the output.
+I also wanted agent help on bugs in my real workbook without sharing its numbers, so a reproducer rebuilds a confidential file as a synthetic one with the same shape. A canary test plants markers in the Config sheet's numbers, its people's names and its text outside column A, and in every non-formula cell of the other sheets, and fails if one shows up in the output.
 
 The working method is written up in [claudeconf](https://github.com/KristjanHS/claudeconf).
 
@@ -89,7 +91,7 @@ Each test that checks formula values builds and recalculates its own workbook in
 - Needs Python 3.14 or newer.
 - Tracks one partner's share of a grant; there is no multi-partner view.
 - Projects run 1 to 120 months (`PROJECT_MONTHS`).
-- In Excel, the latest-month scans on Actuals-Hours still return 0, because they keep the `ISNUMBER(range)` shape. The Actuals EUR sheet is fixed.
+- In Excel, the latest-month scans on Actuals-Hours still return 0, because they keep the `ISNUMBER(range)` shape. So actual person-months read 0: Capacity's Actual PM column divides each row's cumulative hours by `hours_per_fte_month`, and those cumulative hours come out 0 however many hours are entered. The hours through-month in `Actuals-Hours!C1` also reads 0 unless you type a month into B1. The Actuals EUR sheet is fixed.
 
 ## Docs
 

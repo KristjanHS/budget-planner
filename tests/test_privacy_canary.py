@@ -28,7 +28,7 @@ MAGIC_NUMERIC = 987654321.0
 
 
 def _seed_with_marker(path: Path) -> None:
-    """Seed Config's *data* cells with marker-tagged values.
+    """Seed Config's *data* cells and every other sheet's non-formula cells with markers.
 
     The reader relies on structural scaffolding in column A (param labels
     like "Project Title", section headers like "TEAM ROSTER", column
@@ -73,6 +73,18 @@ def _seed_with_marker(path: Path) -> None:
             name_cell = ws.cell(row, 1)
             assert isinstance(name_cell, Cell)
             name_cell.value = f"{MARKER}-{name_cell.coordinate}"
+    # Every other sheet: seed every non-formula cell, empty ones included; formulas stay as structure.
+    for other in wb.worksheets:
+        if other.title == "Config":
+            continue
+        seeded = 0
+        for row in other.iter_rows():
+            for cell in row:
+                if not isinstance(cell, Cell) or (isinstance(cell.value, str) and cell.value.startswith("=")):
+                    continue
+                cell.value = f"{MARKER}-{cell.coordinate}" if isinstance(cell.value, str) else MAGIC_NUMERIC
+                seeded += 1
+        assert seeded, f"No cell seeded on {other.title}"
     wb.save(path)
     assert any(MARKER in p["name"] for p in read_team_from_config(ws)), "No roster name was seeded"
     assert any(MARKER in e["person"] for e in read_externals_from_config(ws)), "No external name was seeded"

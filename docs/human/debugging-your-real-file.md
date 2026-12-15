@@ -48,10 +48,11 @@ Do NOT send the real workbook. Claude will not open it.
   deterministically from the fingerprint. It never receives cell values from
   your real file.
 - The pipeline is guarded by `tests/test_privacy_canary.py` — seeds the
-  Config sheet's numbers, person names and text outside column A with markers, runs the
-  full pipeline, and asserts that no marker appears in the fingerprint JSON or
-  the synthetic workbook. The rest of column A (labels, WP IDs, period names,
-  grades) and the other sheets are not seeded.
+  Config sheet's numbers, person names and text outside column A, and every
+  non-formula cell of the other sheets, with markers, runs the full pipeline,
+  and asserts that no marker appears in the fingerprint JSON or the synthetic
+  workbook. The rest of Config's column A (labels, WP IDs, period names,
+  grades) and the formulas are not seeded.
 
 ## Re-running after a fix
 
